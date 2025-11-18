@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>City Care Hospital - Management System</title>
+  <style>
+    :root {
+      --primary: #0891b2;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #ca8a04;
+      --gray: #64748b;
+      --light: #f8fafc;
+      --dark: #1e293b;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+    body { background:var(--light); color:var(--dark); line-height:1.6; }
+    header { background:var(--primary); color:white; text-align:center; padding:1.5rem; font-size:1.8rem; font-weight:bold; }
+    nav { background:white; box-shadow:0 4px 10px rgba(0,0,0,0.1); position:sticky; top:0; z-index:100; }
+    nav ul { display:flex; flex-wrap:wrap; justify-content:center; list-style:none; }
+    nav a { padding:1rem 1.8rem; color:var(--primary); text-decoration:none; font-weight:600; display:block; }
+    nav a:hover, nav a.active { background:var(--primary); color:white; }
+    .container { max-width:1400px; margin:2rem auto; padding:0 1rem; }
+    h2 { color:var(--primary); text-align:center; margin:2rem 0 1rem; }
+
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:1.5rem; margin:2rem 0; }
+    .card { background:white; padding:2rem; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.1); text-align:center; }
+    .card h3 { color:var(--gray); margin-bottom:1rem; }
+    .card h1 { font-size:3.5rem; color:var(--primary); }
+
+    .btn { padding:0.8rem 1.6rem; border:none; border-radius:12px; cursor:pointer; font-weight:bold; margin:0.5rem; transition:0.3s; }
+    .btn-primary { background:var(--primary); color:white; }
+    .btn-success { background:var(--success); color:white; }
+    .btn-danger { background:var(--danger); color:white; }
+    .btn-outline { background:transparent; border:2px solid var(--primary); color:var(--primary); }
+    .btn-sm { padding:0.5rem 1rem; font-size:0.9rem; }
+    .btn:hover { transform:scale(1.05); opacity:0.9; }
+
+    table { width:100%; border-collapse:collapse; background:white; border-radius:12px; overflow:hidden; box-shadow:0 5px 15px rgba(0,0,0,0.08); margin:1rem 0; }
+    th { background:var(--primary); color:white; padding:1rem; text-align:left; }
+    td { padding:1rem; border-bottom:1px solid #eee; }
+    tr:hover { background:#f1f5f9; }
+    .status { padding:0.4rem 1rem; border-radius:50px; font-size:0.85rem; font-weight:bold; }
+    .status-admitted { background:#fce4e4; color:#c53030; }
+    .status-discharged { background:#d4f4e2; color:#0d8b4a; }
+    .status-outpatient { background:#dbeafe; color:#4338ca; }
+
+    .modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:1000; padding:1rem; }
+    .modal-content { background:white; width:100%; max-width:600px; border-radius:16px; padding:2rem; max-height:95vh; overflow-y:auto; }
+    .form-group { margin-bottom:1.2rem; }
+    label { display:block; margin-bottom:0.5rem; font-weight:600; }
+    input, select, textarea { width:100%; padding:0.9rem; border:1px solid #cbd5e1; border-radius:12px; font-size:1rem; }
+    .hidden { display:none !important; }
+    .quick-actions { text-align:center; margin:3rem 0; }
+    .quick-actions .btn { font-size:1.3rem; padding:1.2rem 2.5rem; margin:1rem; }
+
+    @media (max-width:768px) {
+      nav a { padding:0.8rem 1rem; font-size:0.95rem; }
+      .card h1 { font-size:2.8rem; }
+      .modal-content { padding:1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header><h1>City Care Hospital</h1></header>
+
+<nav>
+  <ul>
+    <li><a href="#" class="active" data-page="dashboard">Dashboard</a></li>
+    <li><a href="#" data-page="doctors">Doctors</a></li>
+    <li><a href="#" data-page="patients">Patients</a></li>
+    <li><a href="#" data-page="admissions">Admissions</a></li>
+    <li><a href="#" data-page="inpatients">In-Patients</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+  <!-- Dashboard -->
+  <div id="dashboard">
+    <h2>Hospital Dashboard</h2>
+    <div class="grid">
+      <div class="card"><h3>Total Doctors</h3><h1 id="totalDoctors">0</h1></div>
+      <div class="card"><h3>Total Patients</h3><h1 id="totalPatients">0</h1></div>
+      <div class="card"><h3>In-Patients</h3><h1 id="inPatients" style="color:var(--danger)">0</h1></div>
+      <div class="card"><h3>Today's Visits</h3><h1 id="todayVisits">0</h1></div>
+    </div>
+    <div class="quick-actions">
+      <button class="btn btn-success" onclick="openPatientModal()">+ Register Patient</button>
+      <button class="btn btn-primary" onclick="openAdmissionModal()">Admit Patient</button>
+    </div>
+  </div>
+
+  <!-- Doctors -->
+  <div id="doctors" class="hidden">
+    <div style="text-align:right; margin:1rem 0;">
+      <button class="btn btn-primary" onclick="openDoctorModal()">+ Add Doctor</button>
+    </div>
+    <table id="doctorsTable">
+      <thead><tr><th>ID</th><th>Name</th><th>Specialty</th><th>Phone</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Patients -->
+  <div id="patients" class="hidden">
+    <div style="text-align:right; margin:1rem 0;">
+      <button class="btn btn-success" onclick="openPatientModal()">+ Register Patient</button>
+    </div>
+    <table id="patientsTable">
+      <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Admissions / Visits -->
+  <div id="admissions" class="hidden">
+    <div style="text-align:right; margin:1rem 0;">
+      <button class="btn btn-primary" onclick="openAdmissionModal()">+ New Admission / Visit</button>
+    </div>
+    <table id="admissionsTable">
+      <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Type</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Current In-Patients -->
+  <div id="inpatients" class="hidden">
+    <h2>Current In-Patients</h2>
+    <table id="inpatientsTable">
+      <thead><tr><th>Patient</th><th>Room/Bed</th><th>Doctor</th><th>Admitted On</th><th>Condition</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modals -->
+<div id="doctorModal" class="modal hidden" onclick="if(event.target===this) closeModal('doctorModal')">
+  <div class="modal-content">
+    <h3 id="doctorTitle">Add New Doctor</h3>
+    <form id="doctorForm">
+      <input type="hidden" id="doctorEditId">
+      <div class="form-group"><label>Name</label><input type="text" id="doctorName" required></div>
+      <div class="form-group"><label>Specialty</label>
+        <select id="doctorSpecialty">
+          <option>General Physician</option>
+          <option>Cardiologist</option>
+          <option>Neurologist</option>
+          <option>Pediatrician</option>
+          <option>Orthopedic</option>
+          <option>Surgeon</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Phone</label><input type="text" id="doctorPhone" required></div>
+      <div style="text-align:right;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('doctorModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Doctor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="patientModal" class="modal hidden" onclick="if(event.target===this) closeModal('patientModal')">
+  <div class="modal-content">
+    <h3 id="patientTitle">Register New Patient</h3>
+    <form id="patientForm">
+      <input type="hidden" id="patientEditId">
+      <div class="form-group"><label>Full Name</label><input type="text" id="patientName" required></div>
+      <div class="form-group"><label>Age</label><input type="number" id="patientAge" required min="0"></div>
+      <div class="form-group"><label>Gender</label>
+        <select id="patientGender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Phone</label><input type="text" id="patientPhone" required></div>
+      <div class="form-group"><label>Address</label><textarea id="patientAddress"></textarea></div>
+      <div style="text-align:right;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('patientModal')">Cancel</button>
+        <button type="submit" class="btn btn-success">Register Patient</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="admissionModal" class="modal hidden" onclick="if(event.target===this) closeModal('admissionModal')">
+  <div class="modal-content">
+    <h3>New Admission / OPD Visit</h3>
+    <form id="admissionForm">
+      <div class="form-group"><label>Patient</label><select id="admissionPatient" required></select></div>
+      <div class="form-group"><label>Doctor</label><select id="admissionDoctor" required></select></div>
+      <div class="form-group"><label>Type</label>
+        <select id="admissionType"><option>OPD Visit</option><option>Admission</option></select>
+      </div>
+      <div class="form-group"><label>Room/Bed (for admission)</label><input type="text" id="admissionRoom" placeholder="e.g. Ward A - Bed 12"></div>
+      <div class="form-group"><label>Reason / Diagnosis</label><textarea id="admissionReason" required></textarea></div>
+      <div style="text-align:right;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('admissionModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let doctors = JSON.parse(localStorage.getItem('hospital_doctors')) || [];
+let patients = JSON.parse(localStorage.getItem('hospital_patients')) || [];
+let admissions = JSON.parse(localStorage.getItem('hospital_admissions')) || [];
+let nextDocId = parseInt(localStorage.getItem('nextDocId')) || 1;
+let nextPatientId = parseInt(localStorage.getItem('nextPatientId')) || 1001;
+let nextAdmId = parseInt(localStorage.getItem('nextAdmId')) || 1;
+
+function saveAll() {
+  localStorage.setItem('hospital_doctors', JSON.stringify(doctors));
+  localStorage.setItem('hospital_patients', JSON.stringify(patients));
+  localStorage.setItem('hospital_admissions', JSON.stringify(admissions));
+  localStorage.setItem('nextDocId', nextDocId);
+  localStorage.setItem('nextPatientId', nextPatientId);
+  localStorage.setItem('nextAdmId', nextAdmId);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+  document.querySelectorAll('form').forEach(f => f.reset());
+}
+
+// Navigation
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+  a.classList.add('active');
+  document.querySelectorAll('#dashboard,#doctors,#patients,#admissions,#inpatients').forEach(s => s.classList.add('hidden'));
+  document.getElementById(a.dataset.page).classList.remove('hidden');
+  updateDashboard();
+  if (a.dataset.page === 'doctors') renderDoctors();
+  if (a.dataset.page === 'patients') renderPatients();
+  if (a.dataset.page === 'admissions') renderAdmissions();
+  if (a.dataset.page === 'inpatients') renderInPatients();
+}));
+
+// Modals
+function openDoctorModal(doc = null) {
+  document.getElementById('doctorTitle').textContent = doc ? 'Edit Doctor' : 'Add New Doctor';
+  document.getElementById('doctorEditId').value = doc ? doc.id : '';
+  document.getElementById('doctorName').value = doc ? doc.name : '';
+  document.getElementById('doctorSpecialty').value = doc ? doc.specialty : 'General Physician';
+  document.getElementById('doctorPhone').value = doc ? doc.phone : '';
+  document.getElementById('doctorModal').classList.remove('hidden');
+}
+
+function openPatientModal(pat = null) {
+  document.getElementById('patientTitle').textContent = pat ? 'Edit Patient' : 'Register New Patient';
+  document.getElementById('patientEditId').value = pat ? pat.id : '';
+  document.getElementById('patientName').value = pat ? pat.name : '';
+  document.getElementById('patientAge').value = pat ? pat.age : '';
+  document.getElementById('patientGender').value = pat ? pat.gender : 'Male';
+  document.getElementById('patientPhone').value = pat ? pat.phone : '';
+  document.getElementById('patientAddress').value = pat ? pat.address : '';
+  document.getElementById('patientModal').classList.remove('hidden');
+}
+
+function openAdmissionModal() {
+  populateSelect('admissionPatient', patients, 'name', 'id');
+  populateSelect('admissionDoctor', doctors, 'name', 'id');
+  document.getElementById('admissionModal').classList.remove('hidden');
+}
+
+function populateSelect(id, array, textField, valueField) {
+  const select = document.getElementById(id);
+  select.innerHTML = '<option value="">-- Select --</option>';
+  array.forEach(item => {
+    select.innerHTML += `<option value="${item[valueField || 'id']}">${item[textField]}</option>`;
+  });
+}
+
+// Doctor Form
+document.getElementById('doctorForm').onsubmit = e => {
+  e.preventDefault();
+  const id = document.getElementById('doctorEditId').value || nextDocId++;
+  const doc = {
+    id, name: document.getElementById('doctorName').value,
+    specialty: document.getElementById('doctorSpecialty').value,
+    phone: document.getElementById('doctorPhone').value
+  };
+  if (document.getElementById('doctorEditId').value) {
+    doctors = doctors.map(d => d.id == id ? doc : d);
+  } else {
+    doctors.push(doc);
+  }
+  saveAll();
+  closeModal('doctorModal');
+  renderDoctors();
+  updateDashboard();
+};
+
+// Patient Form
+document.getElementById('patientForm').onsubmit = e => {
+  e.preventDefault();
+  const id = document.getElementById('patientEditId').value || nextPatientId++;
+  const pat = {
+    id, name: document.getElementById('patientName').value,
+    age: document.getElementById('patientAge').value,
+    gender: document.getElementById('patientGender').value,
+    phone: document.getElementById('patientPhone').value,
+    address: document.getElementById('patientAddress').value
+  };
+  if (document.getElementById('patientEditId').value) {
+    patients = patients.map(p => p.id == id ? pat : p);
+  } else {
+    patients.push(pat);
+  }
+  saveAll();
+  closeModal('patientModal');
+  renderPatients();
+  updateDashboard();
+};
+
+// Admission Form
+document.getElementById('admissionForm').onsubmit = e => {
+  e.preventDefault();
+  const adm = {
+    id: nextAdmId++,
+    patientId: document.getElementById('admissionPatient').value,
+    patientName: patients.find(p => p.id == document.getElementById('admissionPatient').value).name,
+    doctorId: document.getElementById('admissionDoctor').value,
+    doctorName: doctors.find(d => d.id == document.getElementById('admissionDoctor').value).name,
+    type: document.getElementById('admissionType').value,
+    room: document.getElementById('admissionRoom').value,
+    reason: document.getElementById('admissionReason').value,
+    date: new Date().toISOString().split('T')[0],
+    status: document.getElementById('admissionType').value === 'Admission' ? 'Admitted' : 'Outpatient'
+  };
+  admissions.push(adm);
+  saveAll();
+  closeModal('admissionModal');
+  renderAdmissions();
+  renderInPatients();
+  updateDashboard();
+};
+
+// Render Tables
+function renderDoctors() {
+  const tbody = document.querySelector('#doctorsTable tbody');
+  tbody.innerHTML = doctors.map(d => `<tr>
+    <td>#D${d.id}</td><td>${d.name}</td><td>${d.specialty}</td><td>${d.phone}</td>
+    <td><button class="btn btn-warning btn-sm" onclick='openDoctorModal(${JSON.stringify(d)})'>Edit</button></td>
+  </tr>`).join('');
+}
+
+function renderPatients() {
+  const tbody = document.querySelector('#patientsTable tbody');
+  tbody.innerHTML = patients.map(p => `<tr>
+    <td>#P${p.id}</td><td>${p.name}</td><td>${p.age}</td><td>${p.gender}</td><td>${p.phone}</td>
+    <td><button class="btn btn-warning btn-sm" onclick='openPatientModal(${JSON.stringify(p)})'>Edit</button></td>
+  </tr>`).join('');
+}
+
+function renderAdmissions() {
+  const tbody = document.querySelector('#admissionsTable tbody');
+  tbody.innerHTML = admissions.map(a => `<tr>
+    <td>#A${a.id}</td><td>${a.patientName}</td><td>${a.doctorName}</td><td>${a.type}</td><td>${a.date}</td>
+    <td><span class="status status-${a.status.toLowerCase()}">${a.status}</span></td>
+  </tr>`).join('');
+}
+
+function renderInPatients() {
+  const tbody = document.querySelector('#inpatientsTable tbody');
+  tbody.innerHTML = admissions
+    .filter(a => a.status === 'Admitted')
+    .map(a => `<tr>
+      <td>${a.patientName}</td><td>${a.room || 'N/A'}</td><td>${a.doctorName}</td><td>${a.date}</td><td>${a.reason}</td>
+    </tr>`).join('');
+}
+
+function updateDashboard() {
+  document.getElementById('totalDoctors').textContent = doctors.length;
+  document.getElementById('totalPatients').textContent = patients.length;
+  document.getElementById('inPatients').textContent = admissions.filter(a => a.status === 'Admitted').length;
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('todayVisits').textContent = admissions.filter(a => a.date === today).length;
+}
+
+// Start
+updateDashboard();
+renderDoctors();
+renderPatients();
+renderAdmissions();
+renderInPatients();
+
+</script>
+</body>
+</html>
